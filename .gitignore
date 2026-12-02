@@ -1,0 +1,27 @@
+# MATLAB auto-generated & temporary files
+*.asv
+*.m~
+*.slxc
+*.mex*
+*.log
+*.mat
+
+# Unity Simulation Binaries & Archives (keep repository light)
+*.7z
+*.zip
+*.x86
+*.x86_64
+*.app/
+*.exe
+*_Data/
+RobustSim.ini
+
+# Python virtual environments (for Assignment 2 / PyBullet)
+__pycache__/
+*.pyc
+venv/
+robotics_venv/
+
+# OS-generated files
+.DS_Store
+Thumbs.db

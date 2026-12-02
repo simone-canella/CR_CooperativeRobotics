@@ -1,0 +1,105 @@
+# Cooperative Robotics — Course Assignments
+
+This repository contains the assignment implementations for the Master's degree course in **Cooperative Robotics**.
+
+The repository is structured into two main assignments:
+- **Assignment 1:** Kinematic Task-Priority Inverse Kinematics (TPIK) for Underwater Vehicle-Manipulator Systems (UVMS).
+- **Assignment 2:** Bi-manual cooperative manipulation using two Franka Emika Panda arms.
+
+---
+
+## Assignment 1: UVMS Task-Priority Kinematic Control
+
+This assignment focuses on the Kinematic Control Layer (KCL) of a 13-DOF Underwater Vehicle-Manipulator System (UVMS) consisting of a 6-DOF floating base and a 7-DOF ROBUST manipulator arm. The overall system velocity vector is defined as:
+
+$$\dot{\boldsymbol{y}} = \begin{bmatrix} \dot{\boldsymbol{q}} \\ {}^v\boldsymbol{v} \\ {}^v\boldsymbol{\omega} \end{bmatrix} \in \mathbb{R}^{13}$$
+
+Tasks are derived using the 8-step task design methodology and resolved hierarchically using the saturated Inverse Kinematics Control Architecture Task (iCAT) solver.
+
+### Implemented Tasks & Exercises
+
+#### 1. Exercise 1: Vehicle Position Control Task (`TaskVehiclePosition.m`)
+- **Objective:** Drive the 3D position origin $O_v$ of the vehicle to a target position in world frame:
+  $$\boldsymbol{w\_vehicle\_goal\_position} = [10.5, 37.5, -38]^T \text{ m}$$
+- **Initial Pose:** $\boldsymbol{\eta}_0 = [10.5, 35.5, -36, 0, 0, \pi/2]^T$
+- **Task Variable & Dimension:** 3D spatial position error $\boldsymbol{e} = {}^w\boldsymbol{x}_{\text{goal}} - {}^w\boldsymbol{x}_{\text{vehicle}} \in \mathbb{R}^3$ ($m = 3$).
+- **Activation:** Permanently active equality task ($\boldsymbol{A} = \boldsymbol{I}_{3 \times 3}$).
+- **Task Jacobian:**
+  $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3} \end{bmatrix} \in \mathbb{R}^{3 \times 13}$$
+- **Reference Rate:** $\dot{\bar{\boldsymbol{x}}} = \text{Saturate}\left(\gamma ({}^w\boldsymbol{x}_{\text{goal}} - {}^w\boldsymbol{x}_{\text{vehicle}}), v_{\max}\right)$.
+
+#### 2. Extension of Exercise 1: Full 6D Vehicle Pose Control (`TaskVehiclePositionOrientation.m`)
+- **Objective:** Extended 6-DOF Cartesian position and orientation tracking driving both position origin $O_v$ and attitude ${}_v^w\boldsymbol{R}$ to a desired 6D target pose frame ${}^w\mathbf{T}_{gv}$.
+- **Task Variable & Dimension:** 6D spatial position and orientation tracking errors ($m = 6$).
+- **Activation:** Permanently active equality task ($\boldsymbol{A} = \boldsymbol{I}_{6 \times 6}$).
+- **Task Jacobian:**
+  $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{3 \times 7} & \mathbf{0}_{3 \times 3} & {}_v^w\boldsymbol{R} \\ \mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3} \end{bmatrix} \in \mathbb{R}^{6 \times 13}$$
+
+#### 3. Exercise 2: Vehicle Horizontal Attitude Control Task (`TaskVehicleHorizontalAttitude.m`)
+- **Objective:** Maintain vehicle horizontal stability by keeping its vertical body axis $\boldsymbol{k}_v$ aligned with the world vertical axis $\boldsymbol{k}_w = [0, 0, 1]^T$ within a safety threshold, leaving yaw rotation completely free.
+- **Initial Pose:** $\boldsymbol{\eta}_0 = [10.5, 35.5, -36, -\pi/3, \pi/3, \pi/2]^T$
+- **Task Variable & Dimension:** Scalar tilt angle $\theta = \Vert{}\text{ReducedVersorLemma}(\boldsymbol{k}_w, \boldsymbol{k}_v)\Vert{} \in \mathbb{R}$ ($m = 1$).
+- **Safety Condition:** Inequality task requiring $\theta \le \theta_{\max}$ (misalignment norm $< 0.2\text{ rad}$).
+- **Activation:** Continuous sigmoidal function $a(\theta) \in [0, 1]$ with buffer margin $\Delta$:
+  - $a(\theta) = 0$ when $\theta \le \theta^* = \theta_{\max} - \Delta$ (Safe / Inactive).
+  - $0 < a(\theta) < 1$ in transition zone $(\theta^*, \theta_{\max})$.
+  - $a(\theta) = 1$ when $\theta \ge \theta_{\max}$ (Fully Active).
+- **Task Jacobian:**
+  $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & \mathbf{0}_{1 \times 3} & ({}^v\boldsymbol{n})^T \end{bmatrix} \in \mathbb{R}^{1 \times 13}$$
+- **Reference Rate:** $\dot{\bar{x}} = \lambda (\theta^* - \theta)$ with $\lambda > 0$.
+
+### Repository Structure (Assignment 1)
+
+```text
+assignment_1/
+├── RobustMain.m                         # Main execution script and setup
+├── ActionManager.m                      # Task stack and priority solver handle
+├── UvmsModel.m                          # UVMS state, kinematic transforms and limits
+├── UvmsSim.m                            # Fixed-step explicit Euler kinematic simulator
+├── SimulationLogger.m                   # Signal logger and plotting utility
+├── UnityInterface.m                     # UDP interface for 3D visualizer
+├── tpik/
+│   ├── Task.m                           # Abstract base class for control tasks
+│   ├── TaskTool.m                       # 6D Tool pose control task
+│   ├── TaskVehiclePosition.m            # Exercise 1: 3D Vehicle position task
+│   ├── TaskVehiclePositionOrientation.m # Extension: Full 6D Vehicle pose task
+│   └── TaskVehicleHorizontalAttitude.m  # Exercise 2: Vehicle tilt safety task
+├── tools/                               # Frame transformations and math functions
+├── icat/                                # Saturated iCAT priority solver
+└── robust_robot/                        # Generated 7-DOF arm kinematics and Jacobian
+
+```  
+
+### Execution Steps (Assignment 1)
+1. Open MATLAB and set the working directory to assignment_1/.
+2. Launch the 3D Unity visualization environment (robustsim.x86_64 on Linux).
+3. Run the main simulation script:
+``` text
+    RobustMain
+```
+4. State histories (joint coordinates, vehicle pose, task activations, reference rates) will plot automatically upon completion.
+
+---
+
+## Assignment 2: Bi-Manual Cooperative Manipulation (Franka Robot)
+
+This assignment focuses on cooperative control of a dual-arm system comprising two Franka Emika Panda manipulators ($2 \times 7 = 14\text{ DOFs}$) manipulating a shared rigid object.
+
+### Key Objectives:
+- **Kinematic Setup:** World-to-base and tool-frame transformations.
+- **Phase 1 (Reaching & Alignment):** Tool equality tasks targeting object grasping points, constrained by minimum altitude ($15\text{ cm}$) and joint limit safety tasks.
+- **Phase 2 (Cooperative Grasp & Transport):** Activation of the Object Kinematic Constraint (OKC):
+  $$\boldsymbol{J}_{okc} \dot{\boldsymbol{y}} = \begin{bmatrix} \boldsymbol{J}_{o,a} & -\boldsymbol{J}_{o,b} & \mathbf{0} \end{bmatrix} \dot{\boldsymbol{y}} = \mathbf{0}$$
+  Enforced at Priority Level 1 to eliminate internal wrenches while transporting the object to target pose ${}^w O_g$.
+- **Simulator Link:** MATLAB controller linked via UDP to PyBullet (`franka_panda_simulation.py`).
+
+---
+
+## Environment Prerequisites
+
+- **MATLAB:** Robotics System Toolbox, DSP System Toolbox.
+- **Python (for Assignment 2 PyBullet simulator):** Python 3.10+, `pybullet`, `numpy`, `scipy`.
+```bash
+python3 -m venv ~/robotics_venv
+source ~/robotics_venv/bin/activate
+pip install pybullet numpy scipy
