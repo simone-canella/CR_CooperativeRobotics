@@ -1,5 +1,5 @@
 classdef TaskVehiclePositionOrientation < Task
-    %TASKVEHICLEPOSITIONORIENTATION Three-dimensional (6DOF) Cartesian position and orientation control task for the UVMS vehicle.
+    %TASKVEHICLEPOSITIONORIENTATION six-dimensional (6DOF) Cartesian position and orientation control task for the UVMS vehicle.
     %
     % The task drives the vehicle frame wTv toward the vehicle_goal frame wTvg.
     % Both frames are expressed relative to the world, so the resulting error, reference velocity and Jacobian use a consistent world-frame representation.
@@ -13,7 +13,8 @@ classdef TaskVehiclePositionOrientation < Task
     end
 
     methods
-        %UPDATEREFERENCE Build bounded 6D Cartesian feedback velocity reference vector xdotbar.        %
+        %UPDATEREFERENCE Build bounded 6D Cartesian feedback velocity reference vector xdotbar.        
+        %
         % Input:
         %   robot - UvmsModel with current vehicle transform robot.wTv and desired vehicle_goal transform robot.wTgv.
         %

@@ -27,40 +27,57 @@ sim = UvmsSim(dt, robotModel, endTime);
 % Unity is used only as viewer/sensor endpoint; it is not the simulator.
 unity = UnityInterface("127.0.0.1");
 
-%% Set the number of the exercise
-exercise_number = 1.0;
+%% Select Exercise: 
+% 1 = Vehicle Position Task
+% 1.1 = Vehicle Position and Orientation Task
+% 2 = Attitude Safety Task
+exercise_number = 2;
 
-%% Define vehicle position task and priority stack% The first cell is the highest-priority task. Add safety tasks before the action objective when extending this exercise (for example, joint limits).
-if(exercise_number == 1.0)
-    task_vehicle_position = TaskVehiclePositionOrientation();
-    move_vehicle_tasks = {task_vehicle_position};
+%% Configure Priority Stack based on Exercise Selection
+if exercise_number == 1
+    % Exercise 1: Vehicle Position Task
+    task_tool = TaskTool();
+    task_vehicle_position = TaskVehiclePosition();
+
+    move_vehicle_tasks = {task_vehicle_position, task_tool};
+
+    % Initial vehicle pose (Exercise 1)
+    robotModel.eta = [10.5, 35.5, -36, 0, 0, pi/2]';
+
+elseif exercise_number == 1.1 
+    task_tool = TaskTool();
+    task_vehicle_position_orientation = TaskVehiclePositionOrientation();
+
+    move_vehicle_tasks = {task_vehicle_position_orientation, task_tool};
+
+elseif exercise_number == 2
+    % Exercise 2: Attitude Safety Task (Level 1) + Position Task (Level 2)
+    task_tool = TaskTool();
+    task_position = TaskVehiclePosition();
+    task_attitude = TaskVehicleHorizontalAttitude();
+    
+    move_vehicle_tasks = {task_attitude, task_position, task_tool};
+
+    % Initial vehicle pose with large tilt misalignment (Exercise 2)
+    robotModel.eta = [10.5, 35.5, -36, -pi/3, pi/3, pi/2]';
 end
 
-% Register and select the "move_vehicle" action; the task order still defines strict priority within each action.
+% Register task stack with ActionManager
 actionManager = ActionManager(robotModel);
-if(exercise_number == 1.0)
-    actionManager.addAction("move_vehicle", move_vehicle_tasks);
-    actionManager.setCurrentAction("move_vehicle");
-end
+actionManager.addAction("move_vehicle", move_vehicle_tasks);
+actionManager.setCurrentAction("move_vehicle");
 
-% The logger monitors the tasks belonging to the action selected above.
-if(exercise_number == 1.0)
-    task_set = move_vehicle_tasks;
-end
+task_set = move_vehicle_tasks;
 
-%% Set Initial Vehicle Pose
-if(exercise_number == 1.0)
-    robotModel.eta = [10.5, 35.5, -36, -pi/6, pi/6, pi/2]'; % [6x1] vehicle initial pose [x y z roll pitch yaw]' in world.
-end
+%% Set Goal Poses
+w_arm_goal_position = [12.2025, 37.3748, -39.8860]';
+w_arm_goal_orientation = [0, pi, pi/2];
 
-%% Set Target Poses
-% Positions are in metres and orientations are [roll pitch yaw] in radians. Both poses are expressed in the inertial/world frame.
-if(exercise_number == 1.0)
-    w_arm_goal_position = [12.2025, 37.3748, -39.8860]';
-    w_arm_goal_orientation = [0, pi, pi/2];
+w_vehicle_goal_position = [10.5, 37.5, -38]';
 
-
-    w_vehicle_goal_position = [10.5, 37.5, -38]';
+if(exercise_number ~= 1.1)
+    w_vehicle_goal_orientation = [0, 0, pi/2]';
+else 
     w_vehicle_goal_orientation = [0, 0, 0]';
 end
 
