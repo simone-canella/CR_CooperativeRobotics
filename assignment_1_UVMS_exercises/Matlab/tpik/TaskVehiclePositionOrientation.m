@@ -22,15 +22,20 @@ classdef TaskVehiclePositionOrientation < Task
         %   None. Updates obj.xdotbar as a [6x1] vector ordered as [angular; linear] velocity in world frame.
         function updateReference(obj, robot)
 
-            % Compute 6D orientation and position tracking errors in world frame <w>
-            [angularError, linearError] = CartesianError(robot.wTgv, robot.wTv);
+            % Linear position error in world frame <w>
+            linear_error = robot.wTgv(1:3, 4) - robot.wTv(1:3, 4);
+            v_ref = Saturate(obj.feedbackGain * linear_error, obj.maxLinearVelocity);
 
-            % Compute the proportional feedback reference rate/velocity (R^6)
-            obj.xdotbar = obj.feedbackGain*[angularError; linearError];
+            % Angular orientation error in world frame <w> using rotation error matrix
+            wRv  = robot.wTv(1:3, 1:3);
+            wRgv = robot.wTgv(1:3, 1:3);
 
-            % Saturate reference angular and linear velocity vector while preserving spatial direction
-            obj.xdotbar(1:3) = Saturate(obj.xdotbar(1:3), obj.maxAngularVelocity);
-            obj.xdotbar(4:6) = Saturate(obj.xdotbar(4:6), obj.maxLinearVelocity);
+            % Extract versor orientation error [3x1] in world frame
+            eo = VersorLemma(wRv, wRgv); 
+            w_ref = Saturate(obj.feedbackGain * eo, obj.maxAngularVelocity);
+            
+            % Stack [3x1 angular; 3x1 linear] to match Jacobian row order
+            obj.xdotbar = [w_ref; v_ref];
 
         end
 

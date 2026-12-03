@@ -19,6 +19,7 @@ clc; clear; close all;
 % dt is both the integration step and the nominal controller sample time.
 dt       = 0.005;
 endTime  = 50;
+%endTime = 90;
 %endTime  = 120;
 
 % UvmsModel owns state and kinematics; UvmsSim updates that shared handle.
@@ -34,7 +35,7 @@ unity = UnityInterface("127.0.0.1");
 % 2   = Vehicle Horizontal Attitude Safety Task
 % 3.1 = Vehicle Minimum Safety Altitude Task (Situation 1: Goal too close to seafloor)
 % 3.2 = Vehicle Minimum Safety Altitude Task (Situation 2: Goal far away from seafloor)
-exercise_number = 3.1;
+exercise_number = 3.2;
 
 %% Instantiate Tasks
 task_tool = TaskTool();
@@ -80,10 +81,11 @@ task_set = move_vehicle_tasks;
 
 %% Set Initial Vehicle Pose Exercise 1.1, 1.2, & 3 share same initial position far from seafloor)
 if exercise_number == 2
-    robotModel.eta = [10.5, 35.5, -36, -pi/3, pi/3, pi/2]';
+    robotModel.eta = [10.5, 35.5, -36, -pi/3, pi/3, pi/2]'; % [x, y, z, roll, pitch, yaw]
     %robotModel.eta = [15, 40, -30, -pi/2, pi/2, pi/2]'; % TEST
 else
     robotModel.eta = [10.5, 35.5, -36, 0, 0, pi/2]'; % [x, y, z, roll, pitch, yaw]
+    %robotModel.eta = [10.5, 35.5, -38, 0, 0, pi/2]';  % TEST for exercise 3
 end
 
 %% Set Goal Poses based on Selected Exercise/Situation
@@ -100,8 +102,11 @@ elseif exercise_number == 1.1
     w_vehicle_goal_orientation = [0, 0, 0]';
 
 else
+    % Exercise number = 1.2, 2, 3.2
     w_vehicle_goal_position = [10.5, 37.5, -38]';
     w_vehicle_goal_orientation = [0, 0, pi/2]';
+    %w_vehicle_goal_orientation = [0, 0, 0]';          % TEST for exercise 1.2
+    %w_vehicle_goal_orientation = [pi/3, pi/3, pi/2]'; % TEST for exercise 1.2
 end
 
 % Store the goals as homogeneous transforms in the shared model.
@@ -137,11 +142,9 @@ for step = 1:sim.maxSteps
         % Extract vehicle position (m) and orientation (rad)
         pos_vehicle = robotModel.eta(1:3);
         rpy_rad_vehicle = robotModel.eta(4:6);
-        pos_goal = robotModel.vehicleGoalPosition;
-        rpy_rad_goal = robotModel.wRgv;
 
         rpy_deg_vehicle = rad2deg(rpy_rad_vehicle);
-        rpy_deg_goal = rad2deg(rpy_rad_goal);
+        rpy_deg_goal = rad2deg(w_vehicle_goal_orientation);
 
 
         % Print simulation vehicle position and orientation
@@ -149,7 +152,7 @@ for step = 1:sim.maxSteps
             pos_vehicle(1), pos_vehicle(2), pos_vehicle(3), ...
             rpy_deg_vehicle(1), rpy_deg_vehicle(2), rpy_deg_vehicle(3));
         fprintf('goal Pos: [%.2f, %.2f, %.2f] m | goal RPY: [%.2f°, %.2f°, %.2f°]\n\n', ...
-            pos_goal(1), pos_goal(2), pos_goal(3), ...
+            w_vehicle_goal_position(1), w_vehicle_goal_position(2), w_vehicle_goal_position(3), ...
             rpy_deg_goal(1), rpy_deg_goal(2), rpy_deg_goal(3));
     end
 
