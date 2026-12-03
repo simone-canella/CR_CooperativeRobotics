@@ -9,7 +9,7 @@ classdef TaskVehicleHorizontalAttitude < Task
 
     properties
         feedbackGain = 0.5       % Proportional feedback gain lambda [1/s].
-        theta_max = 0.2          % Maximum allowed tilt misalignment angle [rad].
+        theta_max = 0.1          % Maximum allowed tilt misalignment angle [rad].
         delta = 0.05             % Buffer zone width [rad] (theta_star = theta_max - delta).
     end
 

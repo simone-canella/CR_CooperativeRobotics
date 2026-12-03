@@ -40,13 +40,32 @@ Tasks are derived using the 8-step task design methodology and resolved hierarch
 - **Initial Pose:** $\boldsymbol{\eta}_0 = [10.5, 35.5, -36, -\pi/3, \pi/3, \pi/2]^T$
 - **Task Variable & Dimension:** Scalar tilt angle $\theta = \Vert{}\text{ReducedVersorLemma}(\boldsymbol{k}_w, \boldsymbol{k}_v)\Vert{} \in \mathbb{R}$ ($m = 1$).
 - **Safety Condition:** Inequality task requiring $\theta \le \theta_{\max}$ (misalignment norm $< 0.2\text{ rad}$).
-- **Activation:** Continuous sigmoidal function $a(\theta) \in [0, 1]$ with buffer margin $\Delta$:
+- **Activation:** Continuous sigmoidal function $a(\theta) \in [0, 1]$ with buffer margin $\Delta = 0.05\text{ rad}$:
   - $a(\theta) = 0$ when $\theta \le \theta^* = \theta_{\max} - \Delta$ (Safe / Inactive).
   - $0 < a(\theta) < 1$ in transition zone $(\theta^*, \theta_{\max})$.
   - $a(\theta) = 1$ when $\theta \ge \theta_{\max}$ (Fully Active).
 - **Task Jacobian:**
   $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & \mathbf{0}_{1 \times 3} & ({}^v\boldsymbol{n})^T \end{bmatrix} \in \mathbb{R}^{1 \times 13}$$
 - **Reference Rate:** $\dot{\bar{x}} = \lambda (\theta^* - \theta)$ with $\lambda > 0$.
+
+#### 4. Exercise 3: Vehicle Minimum Altitude Safety Control Task (`TaskVehicleMinimumAltitude.m`)
+- **Objective:** Maintain a safe vehicle clearance above the seafloor seabed ($h \ge h_{\min} = 3.0\text{ m}$) to prevent underwater collision, utilizing real-time altitude telemetry from the simulator viewer.
+- **Initial Pose:** $\boldsymbol{\eta}_0 = [10.5, 35.5, -36, 0, 0, \pi/2]^T$
+- **Task Variable & Dimension:** Measured scalar altitude $h \in \mathbb{R}$ ($m = 1$).
+- **Safety Condition:** Inequality task requiring $h \ge h_{\min}$ ($h_{\min} = 3.0\text{ m}$).
+- **Activation:** Continuous decreasing sigmoidal function $a(h) \in [0, 1]$ with buffer zone $\Delta = 1.0\text{ m}$ ($h^* = h_{\min} + \Delta = 4.0\text{ m}$):
+  - $a(h) = 0$ when $h \ge h^*$ (Safe / Inactive).
+  - $0 < a(h) < 1$ in buffer zone $(h_{\min}, h^*)$.
+  - $a(h) = 1$ when $h \le h_{\min}$ (Fully Active Safety Constraint).
+- **Task Jacobian:**
+  $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}$$
+  where ${}^v\boldsymbol{k}_w = {}_w^v\boldsymbol{R} [0, 0, 1]^T$ projects the world vertical axis into vehicle body frame.
+- **Reference Rate:** $\dot{\bar{x}} = \lambda (h^* - h)$ with $\lambda > 0$.
+- **Test Scenarios Evaluated:**
+  1. *Situation 1 (Seafloor Hazard):* Target position $[12.2025, 37.3748, -39.8860]^T\text{ m}$ is too close to seafloor. Altitude task activates at Level 1, overriding descent and hovering safely at $h^* = 4.0\text{ m}$.
+  2. *Situation 2 (Safe Trajectory):* Target position $[10.5, 37.5, -38]^T\text{ m}$ remains clear of seafloor. Altitude task remains inactive ($a = 0$).
+
+---
 
 ### Repository Structure (Assignment 1)
 
@@ -63,7 +82,8 @@ assignment_1/
 │   ├── TaskTool.m                       # 6D Tool pose control task
 │   ├── TaskVehiclePosition.m            # Exercise 1: 3D Vehicle position task
 │   ├── TaskVehiclePositionOrientation.m # Extension: Full 6D Vehicle pose task
-│   └── TaskVehicleHorizontalAttitude.m  # Exercise 2: Vehicle tilt safety task
+│   ├── TaskVehicleHorizontalAttitude.m  # Exercise 2: Vehicle tilt safety task
+│   └── TaskVehicleMinimumAltitude.m     # Exercise 3: Minimum altitude safety task
 ├── tools/                               # Frame transformations and math functions
 ├── icat/                                # Saturated iCAT priority solver
 └── robust_robot/                        # Generated 7-DOF arm kinematics and Jacobian

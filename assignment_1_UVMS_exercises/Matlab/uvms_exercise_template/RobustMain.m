@@ -19,6 +19,7 @@ clc; clear; close all;
 % dt is both the integration step and the nominal controller sample time.
 dt       = 0.005;
 endTime  = 50;
+%endTime  = 120;
 
 % UvmsModel owns state and kinematics; UvmsSim updates that shared handle.
 robotModel = UvmsModel();
@@ -27,39 +28,46 @@ sim = UvmsSim(dt, robotModel, endTime);
 % Unity is used only as viewer/sensor endpoint; it is not the simulator.
 unity = UnityInterface("127.0.0.1");
 
-%% Select Exercise: 
-% 1 = Vehicle Position Task
-% 1.1 = Vehicle Position and Orientation Task
-% 2 = Attitude Safety Task
-exercise_number = 2;
+%% Select Exercise:
+% 1.1 = Vehicle Position Task
+% 1.2 = Vehicle Position and Orientation Task
+% 2   = Vehicle Horizontal Attitude Safety Task
+% 3.1 = Vehicle Minimum Safety Altitude Task (Situation 1: Goal too close to seafloor)
+% 3.2 = Vehicle Minimum Safety Altitude Task (Situation 2: Goal far away from seafloor)
+exercise_number = 3.1;
+
+%% Instantiate Tasks
+task_tool = TaskTool();
+task_vehicle_position = TaskVehiclePosition();
+task_vehicle_position_orientation = TaskVehiclePositionOrientation();
+task_attitude = TaskVehicleHorizontalAttitude();
+task_altitude = TaskVehicleMinimumAltitude();
 
 %% Configure Priority Stack based on Exercise Selection
-if exercise_number == 1
-    % Exercise 1: Vehicle Position Task
-    task_tool = TaskTool();
-    task_vehicle_position = TaskVehiclePosition();
+switch exercise_number
+    case 1.1
+        % Level 1: Position Task | Level 2: Tool Task
+        move_vehicle_tasks = {task_vehicle_position, task_tool};
 
-    move_vehicle_tasks = {task_vehicle_position, task_tool};
+    case 1.2
+        % Level 1: Position+Orientation Task | Level 2: Tool Task
+        move_vehicle_tasks = {task_vehicle_position_orientation, task_tool};
 
-    % Initial vehicle pose (Exercise 1)
-    robotModel.eta = [10.5, 35.5, -36, 0, 0, pi/2]';
+    case 2
+        % Level 1: Horizontal Attitude Safety | Level 2: Position Task | Level 3: Tool Task
+        move_vehicle_tasks = {task_attitude, task_vehicle_position, task_tool};
 
-elseif exercise_number == 1.1 
-    task_tool = TaskTool();
-    task_vehicle_position_orientation = TaskVehiclePositionOrientation();
+    case 3.1
+        % Level 1 : Minimum Altitude Safety | Level 2: Horizontal Attitude Safety | Level 3: Position Task | Level 4: Tool Task
+        move_vehicle_tasks = {task_altitude, task_attitude, task_vehicle_position, task_tool};
 
-    move_vehicle_tasks = {task_vehicle_position_orientation, task_tool};
+    case 3.2
+        % Level 1 : Minimum Altitude Safety | Level 2: Horizontal Attitude Safety | Level 3: Position Task | Level 4: Tool Task
+        move_vehicle_tasks = {task_altitude, task_attitude, task_vehicle_position, task_tool};
 
-elseif exercise_number == 2
-    % Exercise 2: Attitude Safety Task (Level 1) + Position Task (Level 2)
-    task_tool = TaskTool();
-    task_position = TaskVehiclePosition();
-    task_attitude = TaskVehicleHorizontalAttitude();
-    
-    move_vehicle_tasks = {task_attitude, task_position, task_tool};
-
-    % Initial vehicle pose with large tilt misalignment (Exercise 2)
-    robotModel.eta = [10.5, 35.5, -36, -pi/3, pi/3, pi/2]';
+    otherwise
+        % Level 1: Tool Task
+        move_vehicle_tasks = {task_tool};
 end
 
 % Register task stack with ActionManager
@@ -67,18 +75,33 @@ actionManager = ActionManager(robotModel);
 actionManager.addAction("move_vehicle", move_vehicle_tasks);
 actionManager.setCurrentAction("move_vehicle");
 
+% Set logger task set
 task_set = move_vehicle_tasks;
 
-%% Set Goal Poses
+%% Set Initial Vehicle Pose Exercise 1.1, 1.2, & 3 share same initial position far from seafloor)
+if exercise_number == 2
+    robotModel.eta = [10.5, 35.5, -36, -pi/3, pi/3, pi/2]';
+    %robotModel.eta = [15, 40, -30, -pi/2, pi/2, pi/2]'; % TEST
+else
+    robotModel.eta = [10.5, 35.5, -36, 0, 0, pi/2]'; % [x, y, z, roll, pitch, yaw]
+end
+
+%% Set Goal Poses based on Selected Exercise/Situation
 w_arm_goal_position = [12.2025, 37.3748, -39.8860]';
-w_arm_goal_orientation = [0, pi, pi/2];
+w_arm_goal_orientation = [0, pi, pi/2]';
 
-w_vehicle_goal_position = [10.5, 37.5, -38]';
-
-if(exercise_number ~= 1.1)
+if exercise_number == 3.1
+    % Exercise 3.1 (Situation 1): Goal too close to seafloor
+    w_vehicle_goal_position = [12.2025, 37.3748, -39.8860]'; 
     w_vehicle_goal_orientation = [0, 0, pi/2]';
-else 
+
+elseif exercise_number == 1.1
+    w_vehicle_goal_position = [10.5, 37.5, -38]';
     w_vehicle_goal_orientation = [0, 0, 0]';
+
+else
+    w_vehicle_goal_position = [10.5, 37.5, -38]';
+    w_vehicle_goal_orientation = [0, 0, pi/2]';
 end
 
 % Store the goals as homogeneous transforms in the shared model.
