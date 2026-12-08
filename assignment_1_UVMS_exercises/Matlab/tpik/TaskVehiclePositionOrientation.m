@@ -7,9 +7,9 @@ classdef TaskVehiclePositionOrientation < Task
     % Task dimension m = 6. Permanently active equality task (A = I_6x6).
 
     properties
-        feedbackGain = 0.2        % Proportional feedback gain lambda [1/s].
+        feedbackGain = 0.5        % Proportional feedback gain lambda [1/s].
         maxAngularVelocity = 0.2  % Upper bound on reference angular velocity vector magnitude [rad/s].
-        maxLinearVelocity = 0.2   % Upper bound on reference linear velocity vector magnitude [m/s].
+        maxLinearVelocity = 0.5   % Upper bound on reference linear velocity vector magnitude [m/s].
     end
 
     methods

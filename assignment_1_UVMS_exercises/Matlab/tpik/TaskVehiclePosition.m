@@ -7,8 +7,8 @@ classdef TaskVehiclePosition < Task
     % Task dimension m = 3. Permanently active equality task (A = I_3x3).
 
     properties
-        feedbackGain = 0.2        % Proportional feedback gain lambda [1/s].
-        maxLinearVelocity = 0.2   % Upper bound on reference velocity vector magnitude [m/s].
+        feedbackGain = 0.5        % Proportional feedback gain lambda [1/s].
+        maxLinearVelocity = 0.5   % Upper bound on reference velocity vector magnitude [m/s].
     end
 
     methods

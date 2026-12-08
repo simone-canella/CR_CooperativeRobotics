@@ -65,14 +65,37 @@ Tasks are derived using the 8-step task design methodology and resolved hierarch
   1. *Situation 1 (Seafloor Hazard):* Target position $[12.2025, 37.3748, -39.8860]^T\text{ m}$ is too close to seafloor. Altitude task activates at Level 1, overriding descent and hovering safely at $h^* = 4.0\text{ m}$.
   2. *Situation 2 (Safe Trajectory):* Target position $[10.5, 37.5, -38]^T\text{ m}$ remains clear of seafloor. Altitude task remains inactive ($a = 0$).
 
+#### 5. Exercise 4: Multiple Actions & Autonomous Vehicle Landing (`TaskVehicleLanding.m` & Action Manager)
+- **Objective:** Execute a two-phase mission consisting of safe cruising navigation followed by autonomous vertical descent and touchdown onto the seafloor ($h \to 0\text{ m}$).
+- **Initial Pose:** $\boldsymbol{\eta}_0 = [48.5, 11.5, -33.0, 0, 0, \pi/2]^T$
+- **Navigation Target:** $\boldsymbol{p}_{\text{goal}} = [50.0, -12.5, -33.0]^T\text{ m}$, $\text{RPY}_{\text{goal}} = [0^\circ, 0^\circ, 0^\circ]$
+- **Multi-Action Mission Architecture:**
+  - **Action 1 (`move_vehicle`):** Safe navigation phase.
+    $$\text{Stack: } \{\text{Minimum Altitude}, \text{Horizontal Attitude}, \text{Vehicle 6D Pose}\}$$
+  - **Action 2 (`landing_vehicle`):** Seafloor touchdown phase.
+    $$\text{Stack: } \{\text{Vehicle Landing}, \text{Horizontal Attitude}, \text{Vehicle 3D Position}\}$$
+- **Landing Task Definition (`TaskVehicleLanding.m`):**
+  - **Task Variable & Dimension:** Scalar altitude $h \in \mathbb{R}$ ($m = 1$).
+  - **Objective:** Equality objective driving $h \to h^* = 0\text{ m}$.
+  - **Activation:** Permanently active equality task ($\boldsymbol{A} = \boldsymbol{I}_{1 \times 1}$).
+  - **Task Jacobian:**
+    $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}$$
+  - **Reference Rate:** $\dot{\bar{x}} = -\lambda h$, with latching flag driving $\dot{\bar{x}} = 0$ once touchdown is detected ($h \le 0.01\text{ m}$).
+- **Dynamic Seafloor Goal Estimation:**
+  Upon triggering the proximity threshold ($\Vert{}\boldsymbol{e}_p\Vert{} < 0.2\text{ m}$, $\Vert{}\boldsymbol{e}_o\Vert{} < 0.2\text{ rad}$), the seafloor target depth is calculated dynamically from live sensor telemetry:
+  $$z_{\text{seafloor}} = z_{\text{vehicle}} - \text{altitude}$$
+- **Smooth Action Transitions ($\mathcal{U}$):**
+  Uses the global Unified Task List $\mathcal{U}$ inside `ActionManager.m` to eliminate matrix dimension discontinuities. Task activations transition smoothly over a duration $t_{\text{trans}} = 3.0\text{ s}$ via bell-shaped functions $a_p(t)$:
+  $$a_{\text{effective}}(t) = a^i(\boldsymbol{c}) \cdot a^p(t)$$
+
 ---
 
 ### Repository Structure (Assignment 1)
 
 ```text
 assignment_1/
-├── RobustMain.m                         # Main execution script and setup
-├── ActionManager.m                      # Task stack and priority solver handle
+├── RobustMain.m                         # Main execution script and mission manager
+├── ActionManager.m                      # Task stack, unified list solver, and iCAT manager
 ├── UvmsModel.m                          # UVMS state, kinematic transforms and limits
 ├── UvmsSim.m                            # Fixed-step explicit Euler kinematic simulator
 ├── SimulationLogger.m                   # Signal logger and plotting utility
@@ -83,7 +106,8 @@ assignment_1/
 │   ├── TaskVehiclePosition.m            # Exercise 1: 3D Vehicle position task
 │   ├── TaskVehiclePositionOrientation.m # Extension: Full 6D Vehicle pose task
 │   ├── TaskVehicleHorizontalAttitude.m  # Exercise 2: Vehicle tilt safety task
-│   └── TaskVehicleMinimumAltitude.m     # Exercise 3: Minimum altitude safety task
+│   ├── TaskVehicleMinimumAltitude.m     # Exercise 3: Minimum altitude safety task
+│   └── TaskVehicleLanding.m             # Exercise 4: Autonomous seafloor landing task
 ├── tools/                               # Frame transformations and math functions
 ├── icat/                                # Saturated iCAT priority solver
 └── robust_robot/                        # Generated 7-DOF arm kinematics and Jacobian
@@ -91,13 +115,14 @@ assignment_1/
 ```  
 
 ### Execution Steps (Assignment 1)
-1. Open MATLAB and set the working directory to assignment_1/.
-2. Launch the 3D Unity visualization environment (robustsim.x86_64 on Linux).
-3. Run the main simulation script:
+1. Open MATLAB and set the working directory to `assignment_1/`.
+2. Launch the 3D Unity visualization environment (`robustsim.x86_64` on Linux).
+3. Set `exercise_number` in `RobustMain.m` (1.1, 1.2, 2, 3.1, 3.2, or 4).
+4. Run the main simulation script:
 ``` text
     RobustMain
 ```
-4. State histories (joint coordinates, vehicle pose, task activations, reference rates) will plot automatically upon completion.
+5. State histories (joint coordinates, vehicle pose, task activations, reference rates) will plot automatically upon completion.
 
 ---
 

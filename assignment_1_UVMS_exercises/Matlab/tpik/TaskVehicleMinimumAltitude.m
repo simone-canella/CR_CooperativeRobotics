@@ -8,8 +8,8 @@ classdef TaskVehicleMinimumAltitude < Task
 
     properties
         feedbackGain = 0.5       % Proportional feedback gain lambda [1/s].
-        h_min = 3.0              % Minimum allowed altitude threshold [m].
-        delta = 1.0              % Buffer zone width [m] (h_star = h_min + delta = 4.0 m).
+        h_min = 1.0              % Minimum allowed altitude threshold [m].
+        delta = 0.5              % Buffer zone width [m] (h_star = h_min + delta = 4.0 m).
     end
 
     methods
@@ -47,9 +47,9 @@ classdef TaskVehicleMinimumAltitude < Task
         function updateJacobian(obj, robot)
 
             % World vertical unit vector kw = [0, 0, 1]' projected into vehicle body frame: v_kw = vRw * w_kw
-            kw = [0, 0, 1];             % 1x3
-            vRw = robot.wTv(1:3, 1:3);  % 3x3
-            wRv = vRw';
+            kw = [0, 0, 1];             % 1x3 represents the vertical direction along the world $z$-axis in the world frame <w>.
+            vRw = robot.wTv(1:3, 1:3);  % 3x3 transforms vectors from the world frame <w> into the vehicle body frame <v>
+            wRv = vRw';                 % 3x3 transforms vectors from the vehicle body frame <v> into the world frame <w>
 
             v_kw = kw * wRv; % 1x3
 
