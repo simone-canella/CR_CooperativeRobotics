@@ -58,7 +58,7 @@ Tasks are derived using the 8-step task design methodology and resolved hierarch
   - $0 < a(h) < 1$ in buffer zone $(h_{\min}, h^*)$.
   - $a(h) = 1$ when $h \le h_{\min}$ (Fully Active Safety Constraint).
 - **Task Jacobian:**
-  $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}$$
+  $\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}$
   where ${}^v\boldsymbol{k}_w = {}_w^v\boldsymbol{R} [0, 0, 1]^T$ projects the world vertical axis into vehicle body frame.
 - **Reference Rate:** $\dot{\bar{x}} = \lambda (h^* - h)$ with $\lambda > 0$.
 - **Test Scenarios Evaluated:**
@@ -126,25 +126,81 @@ assignment_1/
 
 ---
 
-## Assignment 2: Bi-Manual Cooperative Manipulation (Franka Robot)
+---
 
-This assignment focuses on cooperative control of a dual-arm system comprising two Franka Emika Panda manipulators ($2 \times 7 = 14\text{ DOFs}$) manipulating a shared rigid object.
+## Assignment 2: Bi-Manual Cooperative Manipulation (Franka Panda)
 
-### Key Objectives:
-- **Kinematic Setup:** World-to-base and tool-frame transformations.
-- **Phase 1 (Reaching & Alignment):** Tool equality tasks targeting object grasping points, constrained by minimum altitude ($15\text{ cm}$) and joint limit safety tasks.
-- **Phase 2 (Cooperative Grasp & Transport):** Activation of the Object Kinematic Constraint (OKC):
-  $$\boldsymbol{J}_{okc} \dot{\boldsymbol{y}} = \begin{bmatrix} \boldsymbol{J}_{o,a} & -\boldsymbol{J}_{o,b} & \mathbf{0} \end{bmatrix} \dot{\boldsymbol{y}} = \mathbf{0}$$
-  Enforced at Priority Level 1 to eliminate internal wrenches while transporting the object to target pose ${}^w O_g$.
-- **Simulator Link:** MATLAB controller linked via UDP to PyBullet (`franka_panda_simulation.py`).
+This assignment focuses on the kinematic modeling and task-priority control of a dual-arm system comprising two 7-DOF Franka Emika Panda manipulators ($14\text{ DOFs}$ total) manipulating a shared rigid object.
+
+The joint velocity control vector is defined as:
+
+$$\dot{\mathbf{q}} = \begin{bmatrix} \dot{\mathbf{q}}_{\text{left}} \\ \dot{\mathbf{q}}_{\text{right}} \end{bmatrix} \in \mathbb{R}^{14}$$
 
 ---
 
-## Environment Prerequisites
+### Kinematic Setup & Transformations
 
-- **MATLAB:** Robotics System Toolbox, DSP System Toolbox.
-- **Python (for Assignment 2 PyBullet simulator):** Python 3.10+, `pybullet`, `numpy`, `scipy`.
+* **Left Arm Base Frame ($\mathbf{wTb}_{\text{left}}$)**: Placed at the world origin ($\mathbf{I}_{4 \times 4}$).
+* **Right Arm Base Frame ($\mathbf{wTb}_{\text{right}}$)**: Positioned at $[1.06, -0.01, 0.0]^T\text{ m}$ relative to the left arm and rotated by $180^\circ$ ($\pi$) around the world $z$-axis:
+  $$\mathbf{wTb}_{\text{right}} = \begin{bmatrix} \mathbf{R}_z(\pi) & [1.06, -0.01, 0.0]^T \\ \mathbf{0}_{1 \times 3} & 1 \end{bmatrix}$$
+* **Tool Frame Offset ($\mathbf{eTt}$)**: Extends each end-effector by $0.2104\text{ m}$ along its $z$-axis with a $-44.99^\circ$ tool rotation:
+  $$\mathbf{eTt} = \begin{bmatrix} \mathbf{R}_z(-44.9949^\circ) & [0.0, 0.0, 0.2104]^T \\ \mathbf{0}_{1 \times 3} & 1 \end{bmatrix}$$
+
+---
+
+### Phase 1: Reaching & Object Alignment (`BimanualMain.m`)
+
+In Phase 1, both manipulators independently reach toward opposite sides of a rigid object centered at $\mathbf{p}_{\text{obj}} = [0.50, 0, 0.59]^T\text{ m}$ with length $L = 0.12\text{ m}$.
+
+#### Tool Goal Definitions (World Frame $\langle w \rangle$)
+To position the grippers facing downward toward the table with an inward $30^\circ$ grasp tilt:
+* **Left Tool Goal Position**: $\mathbf{p}_{\text{left}} = [0.44, 0.0, 0.59]^T\text{ m}$
+* **Left Tool Goal Orientation**: $\mathbf{R}_{\text{left}} = \mathbf{R}_{\text{RPY}}(\pi, -30^\circ, 0^\circ)$
+* **Right Tool Goal Position**: $\mathbf{p}_{\text{right}} = [0.56, 0.0, 0.59]^T\text{ m}$
+* **Right Tool Goal Orientation**: $\mathbf{R}_{\text{right}} = \mathbf{R}_{\text{RPY}}(\pi, +30^\circ, 0^\circ)$
+
+#### Task Priority Hierarchy (`goToObjectTasks`)
+The iCAT solver processes tasks for both arms in a strict 2-level priority stack:
+1. **Priority 1: Singularity Avoidance (`TaskManipulability.m`)**
+   - **Type**: Inequality safety task ($m = 1$ per arm).
+   - **Objective**: Maintains Yoshikawa's manipulability index $\mu(\mathbf{q}) = \sqrt{\det(\mathbf{J}\mathbf{J}^T)} \ge \mu_{\text{min}} = 0.06$ with activation threshold $\mu^* = 0.07$.
+2. **Priority 2: 6D Cartesian Tool Control (`TaskTool.m`)**
+   - **Type**: Permanently active equality task ($m = 6$ per arm).
+   - **Objective**: Drives tool origin position and RPY orientation to match the target grasp pose.
+
+---
+
+### Phase 2: Cooperative Grasp & Transport *(In Progress)*
+
+Upon establishing a stable grasp, Phase 2 introduces:
+* **Object Kinematic Constraint (OKC)** enforced at Priority Level 1:
+  $$\mathbf{J}_{\text{okc}} \dot{\mathbf{q}} = \begin{bmatrix} \mathbf{J}_{o,\text{left}} & -\mathbf{J}_{o,\text{right}} \end{bmatrix} \begin{bmatrix} \dot{\mathbf{q}}_{\text{left}} \\ \dot{\mathbf{q}}_{\text{right}} \end{bmatrix} = \mathbf{0}$$
+* **Cooperative Motion Task (`TaskObject.m`)**: Moves the clamped object to its target destination frame $\mathbf{wTog} = [0.65, -0.35, 0.28]^T\text{ m}$.
+
+---
+
+### Environment Setup & Running the Simulation
+
+#### 1. Python Environment Setup 
+Ensure dependencies (`pybullet`, `numpy`) are installed in a local Python virtual environment:
 ```bash
 python3 -m venv ~/robotics_venv
 source ~/robotics_venv/bin/activate
-pip install pybullet numpy scipy
+pip install pybullet numpy
+```
+
+#### 2. Execution steps
+1. Start the PyBullet 3D Visualizer (Terminal):
+```bash
+./robotics_venv/bin/python3 python_bimanual_simulator/python_simulator/franka_panda_simulation.py
+```
+
+2. Run MATLAB Kinematic Control:
+Open MATLAB in your assignment directory and execute:
+```bash
+BimanualMain
+```
+
+3. Output Analysis:
+Upon simulation end ($t = 20\text{ s}$), SimulationLogger.plotAll() plots joint positions, joint velocities, and Cartesian tracking references.
+

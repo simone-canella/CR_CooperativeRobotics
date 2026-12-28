@@ -50,6 +50,7 @@ classdef TaskVehiclePosition < Task
             % Columns 8:10 -> Vehicle body linear velocities v_nu(1:3) rotated into world frame
             vehicle_linear_velocity_contribution = wRv;
 
+            
             % Columns 11:13 -> Vehicle body angular rates v_nu(4:6) (do not translate vehicle origin Ov)
             vehicle_angular_velocity_contribution = zeros(3, 3);
 
