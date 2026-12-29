@@ -4,8 +4,8 @@ classdef TaskTool < Task
     % The task is bound to one PandaArm when it is constructed. The arm identifier is retained only to embed the local [6x7] Jacobian in the correct half of the bimanual [6x14] Jacobian.
 
     properties
-        robot                     % PandaArm whose tool pose and Jacobian define this task.
-        armID = ""                % "left" or "right"; selects the Jacobian columns in the bimanual control vector.
+        robot                      % PandaArm whose tool pose and Jacobian define this task.
+        armID = ""                 % "left" or "right"; selects the Jacobian columns in the bimanual control vector.
         feedbackGain = 1           % Proportional gain converting Cartesian error into a velocity reference [1/s].
         maxAngularVelocity = 1.5   % Maximum absolute angular-velocity component [rad/s].
         maxLinearVelocity = 1.5    % Maximum absolute linear-velocity component [m/s].
