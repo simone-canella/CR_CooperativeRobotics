@@ -37,9 +37,12 @@ $$
 - **Activation:** Permanently active equality task ($`\boldsymbol{A} = \boldsymbol{I}_{6 \times 6}`$).
 - **Task Jacobian:**
 
-  ```math
-  \boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{3 \times 7} & \mathbf{0}_{3 \times 3} & {}_v^w\boldsymbol{R} \\ \mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3} \end{bmatrix} \in \mathbb{R}^{6 \times 13}
-  ```
+$$
+\boldsymbol{J} = \begin{bmatrix}
+\mathbf{0}_{3 \times 7} & \mathbf{0}_{3 \times 3} & {}_v^w\boldsymbol{R} \\
+\mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3}
+\end{bmatrix} \in \mathbb{R}^{6 \times 13}
+$$
 
 #### 2. Exercise 2: Vehicle Horizontal Attitude Control Task (`TaskVehicleHorizontalAttitude.m`)
 - **Objective:** Maintain vehicle horizontal stability by keeping its vertical body axis $`\boldsymbol{k}_v`$ aligned with the world vertical axis $`\boldsymbol{k}_w = [0, 0, 1]^T`$ within a safety threshold, leaving yaw rotation completely free.
@@ -52,9 +55,9 @@ $$
   - $`a(\theta) = 1`$ when $`\theta \ge \theta_{\max}`$ (Fully Active).
 - **Task Jacobian:**
 
-  ```math
-  \boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & \mathbf{0}_{1 \times 3} & ({}^v\boldsymbol{n})^T \end{bmatrix} \in \mathbb{R}^{1 \times 13}
-  ```
+$$
+\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & \mathbf{0}_{1 \times 3} & ({}^v\boldsymbol{n})^T \end{bmatrix} \in \mathbb{R}^{1 \times 13}
+$$
 
 - **Reference Rate:** $`\dot{\bar{x}} = \lambda(\theta^* - \theta)`$ with $`\lambda > 0`$.
 
@@ -87,16 +90,16 @@ $$
   - **Activation:** Permanently active equality task ($`\boldsymbol{A} = \boldsymbol{I}_{1 \times 1}`$).
   - **Task Jacobian:**
 
-    ```math
-    \boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}
-    ```
+  $$
+  \boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}
+  $$
 
   - **Reference Rate:** $`\dot{\bar{x}} = -\lambda h`$, with latching flag driving $`\dot{\bar{x}} = 0`$ once touchdown is detected ($`h \le 0.01\text{ m}`$).
-- **Dynamic Seafloor Goal Estimation:** Upon triggering the proximity threshold ($`\Vert{}\boldsymbol{e}_p\Vert{} < 0.2\text{ m}`$, $`\Vert{}\boldsymbol{e}_o\Vert{} < 0.2\text{ rad}`$), the seafloor target depth is calculated dynamically from live sensor telemetry:
+- **Dynamic Seafloor Goal Estimation:** Upon triggering the proximity threshold ($`\|\boldsymbol{e}_p\| < 0.2\text{ m}`$, $`\|\boldsymbol{e}_o\| < 0.2\text{ rad}`$), the seafloor target depth is calculated dynamically from live sensor telemetry:
 
-  ```math
-  z_{\text{seafloor}} = z_{\text{vehicle}} - \text{altitude}
-  ```
+$$
+z_{\text{seafloor}} = z_{\text{vehicle}} - \text{altitude}
+$$
 
 - **Smooth Action Transitions ($`\mathcal{U}`$):** Uses the global Unified Task List $`\mathcal{U}`$ inside `ActionManager.m` to eliminate matrix dimension discontinuities. Task activations transition smoothly over a duration $`t_{\text{trans}} = 3.0\text{ s}`$ via bell-shaped functions $`a_p(t)`$: $`a_{\text{effective}}(t) = a_i(\boldsymbol{c}) \cdot a_p(t)`$.
 ---
@@ -154,15 +157,15 @@ $$\dot{\mathbf{q}} = \begin{bmatrix} \dot{\mathbf{q}}_{\text{left}} \\ \dot{\mat
 - **Left Arm Base Frame** ($`\mathbf{wTb}_{\text{left}}`$): Placed at the world origin ($`\boldsymbol{I}_{4 \times 4}`$).
 - **Right Arm Base Frame** ($`\mathbf{wTb}_{\text{right}}`$): Positioned at $`[1.06, -0.01, 0.0]^T\text{ m}`$ relative to the left arm and rotated by $`180^\circ`$ ($`\pi`$) around the world $`z`$-axis:
 
-  ```math
+  $$
   \mathbf{wTb}_{\text{right}} = \begin{bmatrix} \mathbf{R}_z(\pi) & [1.06, -0.01, 0.0]^T \\ \mathbf{0}_{1 \times 3} & 1 \end{bmatrix}
-  ```
+  $$
 
 - **Tool Frame Offset** ($`\mathbf{eTt}`$): Extends each end-effector by $`0.2104\text{ m}`$ along its $`z`$-axis with a $`-44.99^\circ`$ tool rotation:
 
-  ```math
+  $$
   \mathbf{eTt} = \begin{bmatrix} \mathbf{R}_z(-44.9949^\circ) & [0.0, 0.0, 0.2104]^T \\ \mathbf{0}_{1 \times 3} & 1 \end{bmatrix}
-  ```
+  $$
 
 ---
 
@@ -198,9 +201,9 @@ Upon establishing a stable grasp, Phase 2 introduces:
 
 - **Object Kinematic Constraint (OKC)** enforced at Priority Level 1:
 
-  ```math
+  $$
   \mathbf{J}_{\text{okc}} \dot{\mathbf{q}} = \begin{bmatrix} \mathbf{J}_{o,\text{left}} & -\mathbf{J}_{o,\text{right}} \end{bmatrix} \begin{bmatrix} \dot{\mathbf{q}}_{\text{left}} \\ \dot{\mathbf{q}}_{\text{right}} \end{bmatrix} = \mathbf{0}
-  ```
+  $$
 
 - **Cooperative Motion Task (`TaskObject.m`):** Moves the clamped object to its target destination frame $`\mathbf{wTog} = [0.65, -0.35, 0.28]^T\text{ m}`$.
 
