@@ -201,9 +201,14 @@ Upon establishing a stable grasp, Phase 2 introduces:
 
 - **Object Kinematic Constraint (OKC)** enforced at Priority Level 1:
 
-  $$
-  \mathbf{J}_{\text{okc}} \dot{\mathbf{q}} = \begin{bmatrix} \mathbf{J}_{o,\text{left}} & -\mathbf{J}_{o,\text{right}} \end{bmatrix} \begin{bmatrix} \dot{\mathbf{q}}_{\text{left}} \\ \dot{\mathbf{q}}_{\text{right}} \end{bmatrix} = \mathbf{0}
-  $$
+$$
+\mathbf{J}_{\text{okc}} \dot{\mathbf{q}} =
+\begin{bmatrix} \mathbf{J}_{o,\text{left}} & -\mathbf{J}_{o,\text{right}} \end{bmatrix}
+\begin{bmatrix}
+\dot{\mathbf{q}}_{\text{left}} \\
+\dot{\mathbf{q}}_{\text{right}}
+\end{bmatrix} = \mathbf{0}
+$$
 
 - **Cooperative Motion Task (`TaskObject.m`):** Moves the clamped object to its target destination frame $`\mathbf{wTog} = [0.65, -0.35, 0.28]^T\text{ m}`$.
 
