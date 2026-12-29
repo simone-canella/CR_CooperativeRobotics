@@ -22,33 +22,43 @@ Tasks are derived using the 8-step task design methodology and resolved hierarch
 - **Objective:** Drive the 3D position origin $O_v$ of the vehicle to a target position in world frame:
   $$\boldsymbol{w\_vehicle\_goal\_position} = [10.5, 37.5, -38]^T \text{ m}$$
 - **Initial Pose:** $\boldsymbol{\eta}_0 = [10.5, 35.5, -36, 0, 0, \pi/2]^T$
-- **Task Variable & Dimension:** 3D spatial position error $\boldsymbol{e} = {}^w\boldsymbol{x}_{\text{goal}} - {}^w\boldsymbol{x}_{\text{vehicle}} \in \mathbb{R}^3$ ($m = 3$).
+- **Task Variable & Dimension:** 3D spatial position error $`\boldsymbol{e} = {}^w\boldsymbol{x}_{\text{goal}} - {}^w\boldsymbol{x}_{\text{vehicle}} \in \mathbb{R}^3`$ ($m = 3$).
 - **Activation:** Permanently active equality task ($\boldsymbol{A} = \boldsymbol{I}_{3 \times 3}$).
 - **Task Jacobian:**
-  $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3} \end{bmatrix} \in \mathbb{R}^{3 \times 13}$$
-- **Reference Rate:** $\dot{\bar{\boldsymbol{x}}} = \text{Saturate}\left(\gamma ({}^w\boldsymbol{x}_{\text{goal}} - {}^w\boldsymbol{x}_{\text{vehicle}}), v_{\max}\right)$.
 
-#### 2. Extension of Exercise 1: Full 6D Vehicle Pose Control (`TaskVehiclePositionOrientation.m`)
-- **Objective:** Extended 6-DOF Cartesian position and orientation tracking driving both position origin $O_v$ and attitude ${}_v^w\boldsymbol{R}$ to a desired 6D target pose frame ${}^w\mathbf{T}_{gv}$.
-- **Task Variable & Dimension:** 6D spatial position and orientation tracking errors ($m = 6$).
-- **Activation:** Permanently active equality task ($\boldsymbol{A} = \boldsymbol{I}_{6 \times 6}$).
+  ```math
+  \boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3} \end{bmatrix} \in \mathbb{R}^{3 \times 13}
+  ```
+- **Reference Rate:** $`\dot{\bar{\boldsymbol{x}}} = \text{Saturate}\left(\gamma ({}^w\boldsymbol{x}_{\text{goal}} - {}^w\boldsymbol{x}_{\text{vehicle}}), v_{\max}\right)`$.
+
+#### 1.1 Extension of Exercise 1: Full 6D Vehicle Pose Control (`TaskVehiclePositionOrientation.m`)
+- **Objective:** Extended 6-DOF Cartesian position and orientation tracking driving both position origin $`O_v`$ and attitude $`{}_v^w\boldsymbol{R}`$ to a desired 6D target pose frame $`{}^w\mathbf{T}_{gv}`$.
+- **Task Variable & Dimension:** 6D spatial position and orientation tracking errors ($`m = 6`$).
+- **Activation:** Permanently active equality task ($`\boldsymbol{A} = \boldsymbol{I}_{6 \times 6}`$).
 - **Task Jacobian:**
-  $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{3 \times 7} & \mathbf{0}_{3 \times 3} & {}_v^w\boldsymbol{R} \\ \mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3} \end{bmatrix} \in \mathbb{R}^{6 \times 13}$$
 
-#### 3. Exercise 2: Vehicle Horizontal Attitude Control Task (`TaskVehicleHorizontalAttitude.m`)
-- **Objective:** Maintain vehicle horizontal stability by keeping its vertical body axis $\boldsymbol{k}_v$ aligned with the world vertical axis $\boldsymbol{k}_w = [0, 0, 1]^T$ within a safety threshold, leaving yaw rotation completely free.
-- **Initial Pose:** $\boldsymbol{\eta}_0 = [10.5, 35.5, -36, -\pi/3, \pi/3, \pi/2]^T$
-- **Task Variable & Dimension:** Scalar tilt angle $\theta = \Vert{}\text{ReducedVersorLemma}(\boldsymbol{k}_w, \boldsymbol{k}_v)\Vert{} \in \mathbb{R}$ ($m = 1$).
-- **Safety Condition:** Inequality task requiring $\theta \le \theta_{\max}$ (misalignment norm $< 0.2\text{ rad}$).
-- **Activation:** Continuous sigmoidal function $a(\theta) \in [0, 1]$ with buffer margin $\Delta = 0.05\text{ rad}$:
-  - $a(\theta) = 0$ when $\theta \le \theta^* = \theta_{\max} - \Delta$ (Safe / Inactive).
-  - $0 < a(\theta) < 1$ in transition zone $(\theta^*, \theta_{\max})$.
-  - $a(\theta) = 1$ when $\theta \ge \theta_{\max}$ (Fully Active).
+  ```math
+  \boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{3 \times 7} & \mathbf{0}_{3 \times 3} & {}_v^w\boldsymbol{R} \\ \mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3} \end{bmatrix} \in \mathbb{R}^{6 \times 13}
+  ```
+
+#### 2. Exercise 2: Vehicle Horizontal Attitude Control Task (`TaskVehicleHorizontalAttitude.m`)
+- **Objective:** Maintain vehicle horizontal stability by keeping its vertical body axis $`\boldsymbol{k}_v`$ aligned with the world vertical axis $`\boldsymbol{k}_w = [0, 0, 1]^T`$ within a safety threshold, leaving yaw rotation completely free.
+- **Initial Pose:** $`\boldsymbol{\eta}_0 = [10.5, 35.5, -36, -\pi/3, \pi/3, \pi/2]^T`$
+- **Task Variable & Dimension:** Scalar tilt angle $`\theta = \|\text{ReducedVersorLemma}(\boldsymbol{k}_w, \boldsymbol{k}_v)\| \in \mathbb{R}`$ ($`m = 1`$).
+- **Safety Condition:** Inequality task requiring $`\theta \le \theta_{\max}`$ (misalignment norm $`< 0.2\text{ rad}`$).
+- **Activation:** Continuous sigmoidal function $`a(\theta) \in [0, 1]`$ with buffer margin $`\Delta = 0.05\text{ rad}`$:
+  - $`a(\theta) = 0`$ when $`\theta \le \theta^* = \theta_{\max} - \Delta`$ (Safe / Inactive).
+  - $`0 < a(\theta) < 1`$ in transition zone $`(\theta^*, \theta_{\max})`$.
+  - $`a(\theta) = 1`$ when $`\theta \ge \theta_{\max}`$ (Fully Active).
 - **Task Jacobian:**
-  $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & \mathbf{0}_{1 \times 3} & ({}^v\boldsymbol{n})^T \end{bmatrix} \in \mathbb{R}^{1 \times 13}$$
-- **Reference Rate:** $\dot{\bar{x}} = \lambda (\theta^* - \theta)$ with $\lambda > 0$.
 
-#### 4. Exercise 3: Vehicle Minimum Altitude Safety Control Task (`TaskVehicleMinimumAltitude.m`)
+  ```math
+  \boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & \mathbf{0}_{1 \times 3} & ({}^v\boldsymbol{n})^T \end{bmatrix} \in \mathbb{R}^{1 \times 13}
+  ```
+
+- **Reference Rate:** $`\dot{\bar{x}} = \lambda(\theta^* - \theta)`$ with $`\lambda > 0`$.
+
+#### 3. Exercise 3: Vehicle Minimum Altitude Safety Control Task (`TaskVehicleMinimumAltitude.m`)
 - **Objective:** Maintain a safe vehicle clearance above the seafloor seabed ($h \ge h_{\min} = 3.0\text{ m}$) to prevent underwater collision, utilizing real-time altitude telemetry from the simulator viewer.
 - **Initial Pose:** $\boldsymbol{\eta}_0 = [10.5, 35.5, -36, 0, 0, \pi/2]^T$
 - **Task Variable & Dimension:** Measured scalar altitude $h \in \mathbb{R}$ ($m = 1$).
@@ -58,36 +68,37 @@ Tasks are derived using the 8-step task design methodology and resolved hierarch
   - $0 < a(h) < 1$ in buffer zone $(h_{\min}, h^*)$.
   - $a(h) = 1$ when $h \le h_{\min}$ (Fully Active Safety Constraint).
 - **Task Jacobian:**
-  $\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}$
-  where ${}^v\boldsymbol{k}_w = {}_w^v\boldsymbol{R} [0, 0, 1]^T$ projects the world vertical axis into vehicle body frame.
+- **Task Jacobian:** $`\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}`$ where $`{}^v\boldsymbol{k}_w = {}_w^v\boldsymbol{R}[0, 0, 1]^T`$ projects the world vertical axis into the vehicle body frame.
 - **Reference Rate:** $\dot{\bar{x}} = \lambda (h^* - h)$ with $\lambda > 0$.
 - **Test Scenarios Evaluated:**
   1. *Situation 1 (Seafloor Hazard):* Target position $[12.2025, 37.3748, -39.8860]^T\text{ m}$ is too close to seafloor. Altitude task activates at Level 1, overriding descent and hovering safely at $h^* = 4.0\text{ m}$.
   2. *Situation 2 (Safe Trajectory):* Target position $[10.5, 37.5, -38]^T\text{ m}$ remains clear of seafloor. Altitude task remains inactive ($a = 0$).
 
-#### 5. Exercise 4: Multiple Actions & Autonomous Vehicle Landing (`TaskVehicleLanding.m` & Action Manager)
-- **Objective:** Execute a two-phase mission consisting of safe cruising navigation followed by autonomous vertical descent and touchdown onto the seafloor ($h \to 0\text{ m}$).
-- **Initial Pose:** $\boldsymbol{\eta}_0 = [48.5, 11.5, -33.0, 0, 0, \pi/2]^T$
-- **Navigation Target:** $\boldsymbol{p}_{\text{goal}} = [50.0, -12.5, -33.0]^T\text{ m}$, $\text{RPY}_{\text{goal}} = [0^\circ, 0^\circ, 0^\circ]$
+#### 4. Exercise 4: Multiple Actions & Autonomous Vehicle Landing (`TaskVehicleLanding.m` & Action Manager)
+- **Objective:** Execute a two-phase mission consisting of safe cruising navigation followed by autonomous vertical descent and touchdown onto the seafloor ($`h \to 0\text{ m}`$).
+- **Initial Pose:** $`\boldsymbol{\eta}_0 = [48.5, 11.5, -33.0, 0, 0, \pi/2]^T`$
+- **Navigation Target:** $`\boldsymbol{p}_{\text{goal}} = [50.0, -12.5, -33.0]^T\text{ m}`$, $`\text{RPY}_{\text{goal}} = [0^\circ, 0^\circ, 0^\circ]`$
 - **Multi-Action Mission Architecture:**
-  - **Action 1 (`move_vehicle`):** Safe navigation phase.
-    $$\text{Stack: } \{\text{Minimum Altitude}, \text{Horizontal Attitude}, \text{Vehicle 6D Pose}\}$$
-  - **Action 2 (`landing_vehicle`):** Seafloor touchdown phase.
-    $$\text{Stack: } \{\text{Vehicle Landing}, \text{Horizontal Attitude}, \text{Vehicle 3D Position}\}$$
+  - **Action 1 (`move_vehicle`):** Safe navigation phase. Stack: Minimum Altitude, Horizontal Attitude, Vehicle 6D Pose
+  - **Action 2 (`landing_vehicle`):** Seafloor touchdown phase. Stack: Vehicle Landing, Horizontal Attitude, Vehicle 3D Position
 - **Landing Task Definition (`TaskVehicleLanding.m`):**
-  - **Task Variable & Dimension:** Scalar altitude $h \in \mathbb{R}$ ($m = 1$).
-  - **Objective:** Equality objective driving $h \to h^* = 0\text{ m}$.
-  - **Activation:** Permanently active equality task ($\boldsymbol{A} = \boldsymbol{I}_{1 \times 1}$).
+  - **Task Variable & Dimension:** Scalar altitude $`h \in \mathbb{R}`$ ($`m = 1`$).
+  - **Objective:** Equality objective driving $`h \to h^* = 0\text{ m}`$.
+  - **Activation:** Permanently active equality task ($`\boldsymbol{A} = \boldsymbol{I}_{1 \times 1}`$).
   - **Task Jacobian:**
-    $$\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}$$
-  - **Reference Rate:** $\dot{\bar{x}} = -\lambda h$, with latching flag driving $\dot{\bar{x}} = 0$ once touchdown is detected ($h \le 0.01\text{ m}$).
-- **Dynamic Seafloor Goal Estimation:**
-  Upon triggering the proximity threshold ($\Vert{}\boldsymbol{e}_p\Vert{} < 0.2\text{ m}$, $\Vert{}\boldsymbol{e}_o\Vert{} < 0.2\text{ rad}$), the seafloor target depth is calculated dynamically from live sensor telemetry:
-  $$z_{\text{seafloor}} = z_{\text{vehicle}} - \text{altitude}$$
-- **Smooth Action Transitions ($\mathcal{U}$):**
-  Uses the global Unified Task List $\mathcal{U}$ inside `ActionManager.m` to eliminate matrix dimension discontinuities. Task activations transition smoothly over a duration $t_{\text{trans}} = 3.0\text{ s}$ via bell-shaped functions $a_p(t)$:
-  $$a_{\text{effective}}(t) = a^i(\boldsymbol{c}) \cdot a^p(t)$$
 
+    ```math
+    \boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}
+    ```
+
+  - **Reference Rate:** $`\dot{\bar{x}} = -\lambda h`$, with latching flag driving $`\dot{\bar{x}} = 0`$ once touchdown is detected ($`h \le 0.01\text{ m}`$).
+- **Dynamic Seafloor Goal Estimation:** Upon triggering the proximity threshold ($`\Vert{}\boldsymbol{e}_p\Vert{} < 0.2\text{ m}`$, $`\Vert{}\boldsymbol{e}_o\Vert{} < 0.2\text{ rad}`$), the seafloor target depth is calculated dynamically from live sensor telemetry:
+
+  ```math
+  z_{\text{seafloor}} = z_{\text{vehicle}} - \text{altitude}
+  ```
+
+- **Smooth Action Transitions ($`\mathcal{U}`$):** Uses the global Unified Task List $`\mathcal{U}`$ inside `ActionManager.m` to eliminate matrix dimension discontinuities. Task activations transition smoothly over a duration $`t_{\text{trans}} = 3.0\text{ s}`$ via bell-shaped functions $`a_p(t)`$: $`a_{\text{effective}}(t) = a_i(\boldsymbol{c}) \cdot a_p(t)`$.
 ---
 
 ### Repository Structure (Assignment 1)
@@ -140,42 +151,58 @@ $$\dot{\mathbf{q}} = \begin{bmatrix} \dot{\mathbf{q}}_{\text{left}} \\ \dot{\mat
 
 ### Kinematic Setup & Transformations
 
-* **Left Arm Base Frame ($\mathbf{wTb}_{\text{left}}$)**: Placed at the world origin ($\mathbf{I}_{4 \times 4}$).
-* **Right Arm Base Frame ($\mathbf{wTb}_{\text{right}}$)**: Positioned at $[1.06, -0.01, 0.0]^T\text{ m}$ relative to the left arm and rotated by $180^\circ$ ($\pi$) around the world $z$-axis:
-  $$\mathbf{wTb}_{\text{right}} = \begin{bmatrix} \mathbf{R}_z(\pi) & [1.06, -0.01, 0.0]^T \\ \mathbf{0}_{1 \times 3} & 1 \end{bmatrix}$$
-* **Tool Frame Offset ($\mathbf{eTt}$)**: Extends each end-effector by $0.2104\text{ m}$ along its $z$-axis with a $-44.99^\circ$ tool rotation:
-  $$\mathbf{eTt} = \begin{bmatrix} \mathbf{R}_z(-44.9949^\circ) & [0.0, 0.0, 0.2104]^T \\ \mathbf{0}_{1 \times 3} & 1 \end{bmatrix}$$
+- **Left Arm Base Frame** ($`\mathbf{wTb}_{\text{left}}`$): Placed at the world origin ($`\boldsymbol{I}_{4 \times 4}`$).
+- **Right Arm Base Frame** ($`\mathbf{wTb}_{\text{right}}`$): Positioned at $`[1.06, -0.01, 0.0]^T\text{ m}`$ relative to the left arm and rotated by $`180^\circ`$ ($`\pi`$) around the world $`z`$-axis:
+
+  ```math
+  \mathbf{wTb}_{\text{right}} = \begin{bmatrix} \mathbf{R}_z(\pi) & [1.06, -0.01, 0.0]^T \\ \mathbf{0}_{1 \times 3} & 1 \end{bmatrix}
+  ```
+
+- **Tool Frame Offset** ($`\mathbf{eTt}`$): Extends each end-effector by $`0.2104\text{ m}`$ along its $`z`$-axis with a $`-44.99^\circ`$ tool rotation:
+
+  ```math
+  \mathbf{eTt} = \begin{bmatrix} \mathbf{R}_z(-44.9949^\circ) & [0.0, 0.0, 0.2104]^T \\ \mathbf{0}_{1 \times 3} & 1 \end{bmatrix}
+  ```
 
 ---
 
 ### Phase 1: Reaching & Object Alignment (`BimanualMain.m`)
 
-In Phase 1, both manipulators independently reach toward opposite sides of a rigid object centered at $\mathbf{p}_{\text{obj}} = [0.50, 0, 0.59]^T\text{ m}$ with length $L = 0.12\text{ m}$.
+In Phase 1, both manipulators independently reach toward opposite sides of a rigid object centered at $`\mathbf{p}_{\text{obj}} = [0.50, 0, 0.59]^T\text{ m}`$ with length $`L = 0.12\text{ m}`$.
 
-#### Tool Goal Definitions (World Frame $\langle w \rangle$)
-To position the grippers facing downward toward the table with an inward $30^\circ$ grasp tilt:
-* **Left Tool Goal Position**: $\mathbf{p}_{\text{left}} = [0.44, 0.0, 0.59]^T\text{ m}$
-* **Left Tool Goal Orientation**: $\mathbf{R}_{\text{left}} = \mathbf{R}_{\text{RPY}}(\pi, -30^\circ, 0^\circ)$
-* **Right Tool Goal Position**: $\mathbf{p}_{\text{right}} = [0.56, 0.0, 0.59]^T\text{ m}$
-* **Right Tool Goal Orientation**: $\mathbf{R}_{\text{right}} = \mathbf{R}_{\text{RPY}}(\pi, +30^\circ, 0^\circ)$
+#### Tool Goal Definitions (World Frame $`\langle w \rangle`$)
+
+To position the grippers facing downward toward the table with an inward $`30^\circ`$ grasp tilt:
+
+- **Left Tool Goal Position:** $`\mathbf{p}_{\text{left}} = [0.44, 0.0, 0.59]^T\text{ m}`$
+- **Left Tool Goal Orientation:** $`\mathbf{R}_{\text{left}} = \mathbf{R}_{\text{RPY}}(\pi, -30^\circ, 0^\circ)`$
+- **Right Tool Goal Position:** $`\mathbf{p}_{\text{right}} = [0.56, 0.0, 0.59]^T\text{ m}`$
+- **Right Tool Goal Orientation:** $`\mathbf{R}_{\text{right}} = \mathbf{R}_{\text{RPY}}(\pi, +30^\circ, 0^\circ)`$
 
 #### Task Priority Hierarchy (`goToObjectTasks`)
+
 The iCAT solver processes tasks for both arms in a strict 2-level priority stack:
+
 1. **Priority 1: Singularity Avoidance (`TaskManipulability.m`)**
-   - **Type**: Inequality safety task ($m = 1$ per arm).
-   - **Objective**: Maintains Yoshikawa's manipulability index $\mu(\mathbf{q}) = \sqrt{\det(\mathbf{J}\mathbf{J}^T)} \ge \mu_{\text{min}} = 0.06$ with activation threshold $\mu^* = 0.07$.
+   - **Type:** Inequality safety task ($`m = 1`$ per arm).
+   - **Objective:** Maintains Yoshikawa's manipulability index $`\mu(\boldsymbol{q}) = \sqrt{\det(\boldsymbol{J}\boldsymbol{J}^T)} \ge \mu_{\min} = 0.06`$ with activation threshold $`\mu^* = 0.07`$.
 2. **Priority 2: 6D Cartesian Tool Control (`TaskTool.m`)**
-   - **Type**: Permanently active equality task ($m = 6$ per arm).
-   - **Objective**: Drives tool origin position and RPY orientation to match the target grasp pose.
+   - **Type:** Permanently active equality task ($`m = 6`$ per arm).
+   - **Objective:** Drives tool origin position and RPY orientation to match the target grasp pose.
 
 ---
 
 ### Phase 2: Cooperative Grasp & Transport *(In Progress)*
 
 Upon establishing a stable grasp, Phase 2 introduces:
-* **Object Kinematic Constraint (OKC)** enforced at Priority Level 1:
-  $$\mathbf{J}_{\text{okc}} \dot{\mathbf{q}} = \begin{bmatrix} \mathbf{J}_{o,\text{left}} & -\mathbf{J}_{o,\text{right}} \end{bmatrix} \begin{bmatrix} \dot{\mathbf{q}}_{\text{left}} \\ \dot{\mathbf{q}}_{\text{right}} \end{bmatrix} = \mathbf{0}$$
-* **Cooperative Motion Task (`TaskObject.m`)**: Moves the clamped object to its target destination frame $\mathbf{wTog} = [0.65, -0.35, 0.28]^T\text{ m}$.
+
+- **Object Kinematic Constraint (OKC)** enforced at Priority Level 1:
+
+  ```math
+  \mathbf{J}_{\text{okc}} \dot{\mathbf{q}} = \begin{bmatrix} \mathbf{J}_{o,\text{left}} & -\mathbf{J}_{o,\text{right}} \end{bmatrix} \begin{bmatrix} \dot{\mathbf{q}}_{\text{left}} \\ \dot{\mathbf{q}}_{\text{right}} \end{bmatrix} = \mathbf{0}
+  ```
+
+- **Cooperative Motion Task (`TaskObject.m`):** Moves the clamped object to its target destination frame $`\mathbf{wTog} = [0.65, -0.35, 0.28]^T\text{ m}`$.
 
 ---
 
