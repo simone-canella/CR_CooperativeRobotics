@@ -186,12 +186,25 @@ To position the grippers facing downward toward the table with an inward $`30^\c
 
 The iCAT solver processes tasks for both arms in a strict 2-level priority stack:
 
-1. **Priority 1: Singularity Avoidance (`TaskManipulability.m`)**
-   - **Type:** Inequality safety task ($`m = 1`$ per arm).
-   - **Objective:** Maintains Yoshikawa's manipulability index $`\mu(\boldsymbol{q}) = \sqrt{\det(\boldsymbol{J}\boldsymbol{J}^T)} \ge \mu_{\min} = 0.06`$ with activation threshold $`\mu^* = 0.07`$.
-2. **Priority 2: 6D Cartesian Tool Control (`TaskTool.m`)**
-   - **Type:** Permanently active equality task ($`m = 6`$ per arm).
-   - **Objective:** Drives tool origin position and RPY orientation to match the target grasp pose.
+#### Task Priority Hierarchy (`goToObjectTasks`)
+
+The iCAT solver processes tasks for both arms in a strict 4-level priority stack:
+
+1. **Priority 1: Joint Limits Safety (`TaskJointLimits.m`)**
+   - **Type:** Inequality safety task ($m = 7$ per arm).
+   - **Objective:** Keeps all joint angles within mechanical bounds ($q_{\min, i} \le q_i \le q_{\max, i}$) using a $7 \times 7$ diagonal activation matrix $\mathbf{A}$ active within a buffer interval $\Delta_q = 0.05\text{ rad}$.
+
+2. **Priority 2: Minimum Altitude Safety (`TaskMinimumAltitude.m`)** 
+   - **Type:** Inequality safety task ($m = 1$ per arm).
+   - **Objective:** Prevents table surface collisions ($z_{\text{tool}} \ge z_{\min} = 0.15\text{ m}$) using a continuous sigmoidal activation function $a(z) \in [0, 1]$ active below $z^* = z_{\min} + \Delta_z$.
+
+3. **Priority 3: Singularity Avoidance (`TaskManipulability.m`)**
+   - **Type:** Inequality prerequisite task ($m = 1$ per arm).
+   - **Objective:** Maintains Yoshikawa's manipulability index $\mu(\mathbf{q}) = \sqrt{\det(\mathbf{J}\mathbf{J}^T)} \ge \mu_{\min} = 0.06$ with activation threshold $\mu^* = 0.07$.
+
+4. **Priority 4: 6D Cartesian Tool Control (`TaskTool.m`)** 
+   - **Type:** Permanently active equality task ($m = 6$ per arm).
+   - **Objective:** Drives tool origin position and RPY orientation to match target grasp poses.
 
 ---
 
