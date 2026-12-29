@@ -26,9 +26,9 @@ Tasks are derived using the 8-step task design methodology and resolved hierarch
 - **Activation:** Permanently active equality task ($\boldsymbol{A} = \boldsymbol{I}_{3 \times 3}$).
 - **Task Jacobian:**
 
-  ```math
-  \boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3} \end{bmatrix} \in \mathbb{R}^{3 \times 13}
-  ```
+$$
+\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{3 \times 7} & {}_v^w\boldsymbol{R} & \mathbf{0}_{3 \times 3} \end{bmatrix} \in \mathbb{R}^{3 \times 13}
+$$
 - **Reference Rate:** $`\dot{\bar{\boldsymbol{x}}} = \text{Saturate}\left(\gamma ({}^w\boldsymbol{x}_{\text{goal}} - {}^w\boldsymbol{x}_{\text{vehicle}}), v_{\max}\right)`$.
 
 #### 1.1 Extension of Exercise 1: Full 6D Vehicle Pose Control (`TaskVehiclePositionOrientation.m`)
