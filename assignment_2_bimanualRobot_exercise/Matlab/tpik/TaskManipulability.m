@@ -4,7 +4,7 @@ classdef TaskManipulability < Task
     % The scalar task keeps Yoshikawa's manipulability above minimumManipulability. It is fully active at and below that minimum, decreases smoothly through the safety interval and is inactive at and above activationThreshold.
 
     properties
-        robot                                 % PandaArm whose manipulability is protected.
+        arm                                   % PandaArm whose manipulability is protected.
         armID = ""                            % "left" or "right"; selects the gradient columns in the bimanual control vector.
         minimumManipulability                 % Lower bound below which the task is fully active.
         activationThreshold                   % Upper end of the activation interval; must exceed minimumManipulability.
@@ -17,16 +17,16 @@ classdef TaskManipulability < Task
     end
 
     methods
-        function obj = TaskManipulability(robot, armID, taskName, minimumManipulability, activationThreshold)
+        function obj = TaskManipulability(arm, armID, taskName, minimumManipulability, activationThreshold)
             %TASKMANIPULABILITY Construct a lower-bound manipulability task for one arm.
             %
             % Inputs:
-            %   robot                 - PandaArm controlled by this task.
+            %   arm                   - PandaArm controlled by this task.
             %   armID                 - String scalar equal to "left" or "right"; determines whether the local gradient occupies columns 1:7 or 8:14 of obj.J.
             %   taskName              - Descriptive string used in plots and diagnostics.
             %   minimumManipulability - Non-negative lower bound at which the task becomes fully active.
             %   activationThreshold   - Value above the lower bound at which the task becomes fully inactive.
-            if ~isa(robot, 'PandaArm')
+            if ~isa(arm, 'PandaArm')
                 error('TaskManipulability:InvalidRobot', 'robot must be a PandaArm handle.');
             end
             armID = string(armID);
@@ -40,7 +40,7 @@ classdef TaskManipulability < Task
                 error('TaskManipulability:InvalidActivationThreshold', 'activationThreshold must be finite and greater than minimumManipulability.');
             end
 
-            obj.robot = robot;
+            obj.arm = arm;
             obj.armID = armID;
             obj.taskName = string(taskName);
             obj.minimumManipulability = minimumManipulability;
@@ -52,7 +52,7 @@ classdef TaskManipulability < Task
             %
             % Output:
             %   None. Updates obj.currentManipulability, obj.localManipulabilityJacobian and the scalar reference rate obj.xdotbar.
-            [obj.currentManipulability, obj.localManipulabilityJacobian] = obj.robot.computeManipulability(obj.jacobianDerivativeStep, obj.gradientRegularizationLambda, obj.gradientSingularValueThreshold);
+            [obj.currentManipulability, obj.localManipulabilityJacobian] = obj.arm.computeManipulability(obj.jacobianDerivativeStep, obj.gradientRegularizationLambda, obj.gradientSingularValueThreshold);
 
             % The reference is positive only below the upper activation threshold. The iCAT joint-velocity limits bound the resulting joint motion.
             manipulabilityError = max(obj.activationThreshold - obj.currentManipulability, 0);

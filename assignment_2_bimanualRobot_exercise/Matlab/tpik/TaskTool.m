@@ -4,7 +4,7 @@ classdef TaskTool < Task
     % The task is bound to one PandaArm when it is constructed. The arm identifier is retained only to embed the local [6x7] Jacobian in the correct half of the bimanual [6x14] Jacobian.
 
     properties
-        robot                      % PandaArm whose tool pose and Jacobian define this task.
+        arm                        % PandaArm whose tool pose and Jacobian define this task.
         armID = ""                 % "left" or "right"; selects the Jacobian columns in the bimanual control vector.
         feedbackGain = 1           % Proportional gain converting Cartesian error into a velocity reference [1/s].
         maxAngularVelocity = 1.5   % Maximum absolute angular-velocity component [rad/s].
@@ -15,12 +15,12 @@ classdef TaskTool < Task
         %TASKTOOL Construct a tool task for one side of the bimanual system.
         %
         % Inputs:
-        %   robot    - PandaArm controlled by this task.
-        %   armID    - String scalar equal to "left" or "right"; determines whether robot.wJt occupies columns 1:7 or 8:14 of obj.J.
+        %   arm    - PandaArm controlled by this task.
+        %   armID    - String scalar equal to "left" or "right"; determines whether arm.wJt occupies columns 1:7 or 8:14 of obj.J.
         %   taskName - Descriptive string used in plots and diagnostics.
-        function obj = TaskTool(robot, armID, taskName)
+        function obj = TaskTool(arm, armID, taskName)
 
-            if ~isa(robot, 'PandaArm')
+            if ~isa(arm, 'PandaArm')
                 error('TaskTool:InvalidRobot', 'robot must be a PandaArm handle.');
             end
 
@@ -30,7 +30,7 @@ classdef TaskTool < Task
                 error('TaskTool:InvalidArmID', 'armID must be either "left" or "right".');
             end
 
-            obj.robot = robot;
+            obj.arm = arm;
             obj.armID = armID;
             obj.taskName = string(taskName);
         end
@@ -42,9 +42,9 @@ classdef TaskTool < Task
         function updateReference(obj)
 
             % CartesianError returns geometric errors. The feedback gain converts them into velocity references before angular and linear parts are bounded independently.
-            [angularError, linearError] = CartesianError(obj.robot.wTg, obj.robot.wTt);
-            obj.robot.orientationError = angularError;
-            obj.robot.positionError = linearError;
+            [angularError, linearError] = CartesianError(obj.arm.wTg, obj.arm.wTt);
+            obj.arm.orientationError = angularError;
+            obj.arm.positionError = linearError;
             obj.xdotbar = obj.feedbackGain*[angularError; linearError];
             obj.xdotbar(1:3) = Saturate(obj.xdotbar(1:3), obj.maxAngularVelocity);
             obj.xdotbar(4:6) = Saturate(obj.xdotbar(4:6), obj.maxLinearVelocity);
@@ -57,9 +57,9 @@ classdef TaskTool < Task
         function updateJacobian(obj)
 
             if obj.armID == "left"
-                obj.J = [obj.robot.wJt zeros(6,7)];
+                obj.J = [obj.arm.wJt zeros(6,7)];
             else
-                obj.J = [zeros(6,7) obj.robot.wJt];
+                obj.J = [zeros(6,7) obj.arm.wJt];
             end
         end
 

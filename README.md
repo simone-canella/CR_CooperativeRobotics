@@ -70,7 +70,6 @@ $$
   - $a(h) = 0$ when $h \ge h^*$ (Safe / Inactive).
   - $0 < a(h) < 1$ in buffer zone $(h_{\min}, h^*)$.
   - $a(h) = 1$ when $h \le h_{\min}$ (Fully Active Safety Constraint).
-- **Task Jacobian:**
 - **Task Jacobian:** $`\boldsymbol{J} = \begin{bmatrix} \mathbf{0}_{1 \times 7} & ({}^v\boldsymbol{k}_w)^T & \mathbf{0}_{1 \times 3} \end{bmatrix} \in \mathbb{R}^{1 \times 13}`$ where $`{}^v\boldsymbol{k}_w = {}_w^v\boldsymbol{R}[0, 0, 1]^T`$ projects the world vertical axis into the vehicle body frame.
 - **Reference Rate:** $\dot{\bar{x}} = \lambda (h^* - h)$ with $\lambda > 0$.
 - **Test Scenarios Evaluated:**
@@ -184,46 +183,47 @@ To position the grippers facing downward toward the table with an inward $`30^\c
 
 #### Task Priority Hierarchy (`goToObjectTasks`)
 
-The iCAT solver processes tasks for both arms in a strict 2-level priority stack:
-
-#### Task Priority Hierarchy (`goToObjectTasks`)
-
 The iCAT solver processes tasks for both arms in a strict 4-level priority stack:
 
-1. **Priority 1: Joint Limits Safety (`TaskJointLimits.m`)**
-   - **Type:** Inequality safety task ($m = 7$ per arm).
-   - **Objective:** Keeps all joint angles within mechanical bounds ($q_{\min, i} \le q_i \le q_{\max, i}$) using a $7 \times 7$ diagonal activation matrix $\mathbf{A}$ active within a buffer interval $\Delta_q = 0.05\text{ rad}$.
+1. **Priority 1: Level-1 Safety Objectives**
+   - **Joint Limits Safety (`TaskJointLimits.m`):** Inequality safety task ($m = 7$ per arm) keeping joint angles within mechanical bounds ($q_{\min, i} \le q_i \le q_{\max, i}$) using a diagonal activation matrix $\mathbf{A}$ active within buffer margin $\Delta_q = 0.05\text{ rad}$.
+   - **Minimum Altitude Safety (`TaskMinimumAltitude.m`):** Inequality safety task ($m = 1$ per arm) preventing table surface collisions ($z_{\text{tool}} \ge z_{\min} = 0.15\text{ m}$) using a continuous sigmoidal activation function $a(z) \in [0, 1]$.
+   - **Tool Collision Avoidance (`TaskToolCollisionAvoidance.m`):** 1D inequality safety task ($m = 1$) maintaining inter-tool clearance distance $d = \|\mathbf{p}_{t,\text{left}} - \mathbf{p}_{t,\text{right}}\| \ge d_{\min} = 0.06\text{ m}$ with buffer threshold $d^* = 0.10\text{ m}$.
 
-2. **Priority 2: Minimum Altitude Safety (`TaskMinimumAltitude.m`)** 
-   - **Type:** Inequality safety task ($m = 1$ per arm).
-   - **Objective:** Prevents table surface collisions ($z_{\text{tool}} \ge z_{\min} = 0.15\text{ m}$) using a continuous sigmoidal activation function $a(z) \in [0, 1]$ active below $z^* = z_{\min} + \Delta_z$.
-
-3. **Priority 3: Singularity Avoidance (`TaskManipulability.m`)**
+2. **Priority 2: Singularity Avoidance (`TaskManipulability.m`)**
    - **Type:** Inequality prerequisite task ($m = 1$ per arm).
-   - **Objective:** Maintains Yoshikawa's manipulability index $\mu(\mathbf{q}) = \sqrt{\det(\mathbf{J}\mathbf{J}^T)} \ge \mu_{\min} = 0.06$ with activation threshold $\mu^* = 0.07$.
+   - **Objective:** Maintains Yoshikawa's manipulability index $\mu(\mathbf{q}) = \sqrt{\det(\mathbf{J}\mathbf{J}^T)} \ge \mu_{\min} = 0.02$ with activation threshold $\mu^* = 0.03$.
 
-4. **Priority 4: 6D Cartesian Tool Control (`TaskTool.m`)** 
+3. **Priority 3: 6D Cartesian Tool Control (`TaskTool.m`)** 
    - **Type:** Permanently active equality task ($m = 6$ per arm).
-   - **Objective:** Drives tool origin position and RPY orientation to match target grasp poses.
+   - **Objective:** Drives tool origin position and RPY orientation to match target grasp poses ($[0.44, 0, 0.59]^T\text{ m}$ and $[0.56, 0, 0.59]^T\text{ m}$ with $\pm 30^\circ$ pitch tilt).
 
 ---
 
-### Phase 2: Cooperative Grasp & Transport *(In Progress)*
+### Phase 2: Cooperative Grasp & Transport (`moveObjectTasks`)
 
-Upon establishing a stable grasp, Phase 2 introduces:
+Upon reaching target grasp poses ($d_{\text{err}} < 1\text{ mm}$), the action manager switches smoothly to `"move object"`:
 
-- **Object Kinematic Constraint (OKC)** enforced at Priority Level 1:
+- **Object Kinematic Constraint (OKC) (`TaskObjectKinematicConstraint.m`):** Enforced at Priority Level 1 to prevent destructive internal stresses across the rigid object link:
+  $$
+  \mathbf{J}_{\text{okc}} \dot{\mathbf{q}} =
+  \begin{bmatrix} \mathbf{J}_{o,\text{left}} & -\mathbf{J}_{o,\text{right}} \end{bmatrix}
+  \begin{bmatrix}
+  \dot{\mathbf{q}}_{\text{left}} \\
+  \dot{\mathbf{q}}_{\text{right}}
+  \end{bmatrix} = \mathbf{0}_{6 \times 1}
+  $$
+- **Cooperative Object Motion (`TaskMoveObject.m`):** Drives the rigid object frame to its destination pose ${}^w\mathbf{T}_{og} = [0.65, -0.35, 0.28]^T\text{ m}$ while both manipulators maintain firm grasp constraints.
 
-$$
-\mathbf{J}_{\text{okc}} \dot{\mathbf{q}} =
-\begin{bmatrix} \mathbf{J}_{o,\text{left}} & -\mathbf{J}_{o,\text{right}} \end{bmatrix}
-\begin{bmatrix}
-\dot{\mathbf{q}}_{\text{left}} \\
-\dot{\mathbf{q}}_{\text{right}}
-\end{bmatrix} = \mathbf{0}
-$$
+---
 
-- **Cooperative Motion Task (`TaskObject.m`):** Moves the clamped object to its target destination frame $`\mathbf{wTog} = [0.65, -0.35, 0.28]^T\text{ m}`$.
+### Phase 3: Motion Termination & Safety Hold (`stopTasks`)
+
+Upon arriving within tolerance of the final object goal ($d_{\text{err}} < 2\text{ mm}$), the mission enters Phase 3 per assignment specifications:
+
+- **Action Switching:** ActionManager sets current action to `"stop"`.
+- **Task Deactivation:** All transport, tool pose, and kinematic constraint tasks are deactivated.
+- **Active Stack:** Only **`TaskMinimumAltitude`** remains active in `stopTasks` to prevent table collisions, while joint velocity references decay to zero ($\dot{\mathbf{q}} = \mathbf{0}_{14 \times 1}$).
 
 ---
 

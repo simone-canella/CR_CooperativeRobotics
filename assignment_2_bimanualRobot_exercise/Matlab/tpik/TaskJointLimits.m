@@ -2,7 +2,7 @@ classdef TaskJointLimits < Task
     %TASKJOINTLIMITS Seven-dimensional inequality task keeping arm joints within [jlmin, jlmax].
 
     properties
-        robot                   % PandaArm whose joint limits are protected.
+        arm                   % PandaArm whose joint limits are protected.
         armID = ""              % "left" or "right"; selects the columns in the 14-DOF control vector.
         activationBuffer = 0.05 % Safety interval [rad] inside jlmin/jlmax where smooth activation occurs.
         feedbackGain = 1        % Proportional gain [1/s].
@@ -13,10 +13,10 @@ classdef TaskJointLimits < Task
         %TASKJOINTLIMITS Construct a joint limits safety task for one side of the bimanual system.
         %
         % Inputs:
-        %   robot - PandaArm controlled by this task.
+        %   arm - PandaArm controlled by this task.
         %   armID - String scalar equal to "left" or "right"; determines whether columns 1:7 or 8:14 of obj.J are active.
-        function obj = TaskJointLimits(robot, armID)
-            obj.robot = robot;
+        function obj = TaskJointLimits(arm, armID)
+            obj.arm = arm;
             obj.armID = armID;
         end
 
@@ -29,11 +29,11 @@ classdef TaskJointLimits < Task
         %   None. Updates obj.xdotbar as a 7x1 reference rate vector [rad/s].
         function updateReference(obj)
             % Current joint position [7x1]
-            q = obj.robot.q;
+            q = obj.arm.q;
 
             % Target boundary setpoints
-            qstar_min = obj.robot.jlmin + obj.activationBuffer;
-            qstar_max = obj.robot.jlmax - obj.activationBuffer;
+            qstar_min = obj.arm.jlmin + obj.activationBuffer;
+            qstar_max = obj.arm.jlmax - obj.activationBuffer;
 
             % Positive rate when below lowerThreshold; negative rate when above upperThreshold
             lowerError = max(qstar_min - q, 0);
@@ -65,10 +65,10 @@ classdef TaskJointLimits < Task
         %   None. Sets obj.A to a [7x7] diagonal activation matrix with diagonal entries in [0, 1].
         function updateActivation(obj)
             % Current joint position [7x1]
-            q = obj.robot.q;
+            q = obj.arm.q;
 
-            jlmin = obj.robot.jlmin;
-            jlmax = obj.robot.jlmax;
+            jlmin = obj.arm.jlmin;
+            jlmax = obj.arm.jlmax;
             a = zeros(7, 1);
 
             for i = 1:7

@@ -2,7 +2,7 @@ classdef TaskMinimumAltitude < Task
     %TASKMINIMUMALTITUDE Inequality task keeping one Panda tool above a minimum table altitude.
 
     properties
-        robot                      % PandaArm whose tool pose and Jacobian define this task.
+        arm                        % PandaArm whose tool pose and Jacobian define this task.
         armID = ""                 % "left" or "right"; selects the Jacobian columns in the bimanual control vector.
         feedbackGain = 1           % Proportional gain converting Cartesian altitude error into velocity reference [1/s].
         minimumAltitude = 0.15     % Minimum allowed altitude [m]
@@ -14,10 +14,10 @@ classdef TaskMinimumAltitude < Task
         %TASKMINIMUMALTITUDE Construct a minimum altitude safety task for one side of the bimanual system.
         %
         % Inputs:
-        %   robot - PandaArm controlled by this task.
-        %   armID - String scalar equal to "left" or "right"; determines whether robot.wJt occupies columns 1:7 or 8:14 of obj.J.
-        function obj = TaskMinimumAltitude(robot, armID)
-            obj.robot = robot;
+        %   arm - PandaArm controlled by this task.
+        %   armID - String scalar equal to "left" or "right"; determines whether arm.wJt occupies columns 1:7 or 8:14 of obj.J.
+        function obj = TaskMinimumAltitude(arm, armID)
+            obj.arm = arm;
             obj.armID = armID;
         end
 
@@ -29,7 +29,8 @@ classdef TaskMinimumAltitude < Task
         % Outputs:
         %   None. Updates obj.xdotbar as a scalar reference rate [m/s].
         function updateReference(obj)
-            currentToolAltitude = obj.robot.wTt(3, 4);
+            % Read vertical height from tool tip frame wTt (not flange wTe)
+            currentToolAltitude = obj.arm.wTt(3, 4);
 
             % Target boundary setpoint: z_star = h_min + delta
             z_star = obj.minimumAltitude + obj.delta;
@@ -50,8 +51,8 @@ classdef TaskMinimumAltitude < Task
         % Outputs:
         %   None. Updates obj.J, a [1x14] matrix ordered as [seven left joints, seven right joints].
         function updateJacobian(obj)
-            % Extract Row 3 (linear z-velocity) from the 6x7 geometric tool Jacobian
-            J_z = obj.robot.wJt(3, :);
+            % Extract Row 6 (linear z-velocity v_z) from the 6x7 geometric tool Jacobian
+            J_z = obj.arm.wJt(6, :);
 
             if obj.armID == "left"
                 obj.J = [J_z, zeros(1, 7)];
@@ -68,7 +69,7 @@ classdef TaskMinimumAltitude < Task
         % Outputs:
         %   None. Sets obj.A to scalar activation a(z) in [0, 1].
         function updateActivation(obj)
-            currentToolAltitude = obj.robot.wTt(3, 4);
+            currentToolAltitude = obj.arm.wTt(3, 4);
 
             xmin = obj.minimumAltitude;              % Violated threshold h_min (a = 1)
             xmax = obj.minimumAltitude + obj.delta;  % Safe threshold h_star (a = 0)
